@@ -27,7 +27,7 @@ runs:
           sudo dnf install -y git
         fi
         hash git &>/dev/null && \
-          git config --system --add safe.directory /__w/OpenTabletDriver/OpenTabletDriver
+          git config --system --add safe.directory "${{ github.workspace }}"
 
     - name: "Fetch latest rcodesign version (macOS builds)"
       id: rcodesign-version
