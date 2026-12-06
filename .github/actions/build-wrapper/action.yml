@@ -26,8 +26,10 @@ runs:
         if [ z${{ inputs.container }} == 'zfedora' ]; then
           sudo dnf install -y git
         fi
-        hash git &>/dev/null && \
-          git config --system --add safe.directory "${{ github.workspace }}"
+        if hash git &>/dev/null; then
+          sudo git config --system --add safe.directory "$(pwd -P)" || git config --system --add safe.directory "$(pwd -P)"
+          git config --global --add safe.directory "$(pwd -P)" || true
+        fi
 
     - name: "Fetch latest rcodesign version (macOS builds)"
       id: rcodesign-version
