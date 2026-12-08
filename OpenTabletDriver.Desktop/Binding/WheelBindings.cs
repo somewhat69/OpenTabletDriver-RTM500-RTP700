@@ -490,7 +490,7 @@ namespace OpenTabletDriver.Desktop.Binding
             return Math.Min(gain, maxGain);
         }
 
-        private static double FrictionTauSeconds(float glideSetting) =>
+        private static double FrictionTauSeconds(double glideSetting) =>
             0.10 + 0.26 * ClampGlide(glideSetting);
 
         private static double ClampSpeed(float speed)
@@ -501,9 +501,9 @@ namespace OpenTabletDriver.Desktop.Binding
             return Math.Clamp(speed, WheelBindingSettings.MinMotionTouchSpeed, WheelBindingSettings.MaxMotionTouchSpeed);
         }
 
-        private static double ClampGlide(float glide)
+        private static double ClampGlide(double glide)
         {
-            if (!float.IsFinite(glide) || glide < 0)
+            if (!double.IsFinite(glide) || glide < 0)
                 return WheelBindingSettings.DefaultMotionTouchGlide;
 
             return Math.Clamp(glide, WheelBindingSettings.MinMotionTouchGlide, WheelBindingSettings.MaxMotionTouchGlide);
