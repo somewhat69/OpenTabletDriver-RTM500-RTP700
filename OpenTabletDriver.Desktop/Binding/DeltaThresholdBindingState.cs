@@ -1,3 +1,4 @@
+using System;
 using OpenTabletDriver.Plugin.Tablet;
 
 namespace OpenTabletDriver.Desktop.Binding
@@ -16,6 +17,9 @@ namespace OpenTabletDriver.Desktop.Binding
 
         public void Invoke(TabletReference tablet, IDeviceReport report, double delta)
         {
+            if (ActivationThreshold <= 0)
+                return;
+
             _accumulatedDelta += delta;
 
             while (IsNegativeThreshold ? _accumulatedDelta <= -ActivationThreshold : _accumulatedDelta >= ActivationThreshold)
@@ -27,9 +31,30 @@ namespace OpenTabletDriver.Desktop.Binding
             }
         }
 
+        internal void InvokeScaled(TabletReference tablet, IDeviceReport report, double delta, bool allowFractionalScroll)
+        {
+            if (ActivationThreshold <= 0)
+                return;
+
+            if (allowFractionalScroll && Binding is MouseScrollBinding scrollBinding)
+            {
+                bool matchingSign = IsNegativeThreshold ? delta < 0 : delta > 0;
+                if (!matchingSign)
+                    return;
+
+                _accumulatedDelta = 0;
+                scrollBinding.ScrollStep(Math.Abs(delta) / ActivationThreshold);
+                return;
+            }
+
+            Invoke(tablet, report, delta);
+        }
+
         public void Reset()
         {
             _accumulatedDelta = 0;
+            if (Binding is MouseScrollBinding scrollBinding)
+                scrollBinding.ResetFractionalScroll();
         }
     }
 }

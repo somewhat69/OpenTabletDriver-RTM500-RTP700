@@ -10,15 +10,20 @@ using OpenTabletDriver.Plugin.Tablet.Wheel;
 namespace OpenTabletDriver.Desktop.Binding
 {
     [PluginIgnore(Reason = "Initialized manually")]
-    public class BindingHandler : IPositionedPipelineElement<IDeviceReport>
+    public class BindingHandler : IPositionedPipelineElement<IDeviceReport>, IDisposable
     {
         public BindingHandler(TabletReference tablet)
+            : this(tablet, null)
+        {
+        }
+
+        public BindingHandler(TabletReference tablet, Action<Action>? dispatchSynchronized)
         {
             this.tablet = tablet;
 
             int wheelIndex = 0;
             foreach (var wheel in tablet.Properties.Specifications.Wheels ?? [])
-                Wheels.Add(wheelIndex++, new WheelBindings(wheel));
+                Wheels.Add(wheelIndex++, new WheelBindings(wheel, dispatchSynchronized));
         }
 
         public BindingState? Tip { set; get; }
@@ -170,6 +175,27 @@ namespace OpenTabletDriver.Desktop.Binding
             {
                 if (bindings.TryGetValue(i, out var binding))
                     binding?.Invoke(tablet, report, newStates[i]);
+            }
+        }
+
+        private bool _isDisposed;
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+            if (disposing)
+            {
+                foreach (var wheel in Wheels.Values)
+                    wheel.Dispose();
             }
         }
     }

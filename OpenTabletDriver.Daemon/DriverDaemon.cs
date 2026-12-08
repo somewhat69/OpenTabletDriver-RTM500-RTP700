@@ -468,7 +468,7 @@ namespace OpenTabletDriver.Daemon
             Debug.Assert(tabletReference != null,
                 "tabletReference was null. This was expected to be checked by the sender");
 
-            var bindingHandler = new BindingHandler(tabletReference);
+            var bindingHandler = new BindingHandler(tabletReference, action => dev.InvokeWithOutputMode(outputMode, action));
 
             var bindingServiceProvider = new ServiceManager();
             object? pointer = outputMode switch
@@ -592,11 +592,18 @@ namespace OpenTabletDriver.Daemon
                         IsNegativeThreshold = true
                     };
 
+                wheelBindingHandler.EnableMotionTouch = wheelBindingSetting.EnableMotionTouch;
+                wheelBindingHandler.MotionTouchSpeed = wheelBindingSetting.MotionTouchSpeed;
+                wheelBindingHandler.MotionTouchGlide = wheelBindingSetting.MotionTouchGlide;
+
                 if (clockwiseRotation.Binding != null)
                     Log.Write(group, $"Wheel {wheelIndex + 1} Clockwise Rotation: [{clockwiseRotation.Binding}]@{clockwiseRotation.ActivationThreshold}°");
 
                 if (counterClockwiseRotation.Binding != null)
                     Log.Write(group, $"Wheel {wheelIndex + 1} Counter-Clockwise Rotation: [{counterClockwiseRotation.Binding}]@{counterClockwiseRotation.ActivationThreshold}°");
+
+                if (wheelBindingHandler.EnableMotionTouch)
+                    Log.Write(group, $"Wheel {wheelIndex + 1} Motion-Based Touch: Enabled (Speed {wheelBindingHandler.MotionTouchSpeed:0.##}x, Glide {wheelBindingHandler.MotionTouchGlide:0.##}x)");
             }
 
             if (settings.MouseButtons.Any(b => b?.Path != null))

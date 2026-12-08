@@ -55,6 +55,15 @@ namespace OpenTabletDriver
             }
         }
 
+        public void InvokeWithOutputMode(IOutputMode expectedOutputMode, Action action)
+        {
+            lock (_sync)
+            {
+                if (_connected && ReferenceEquals(OutputMode, expectedOutputMode))
+                    action();
+            }
+        }
+
         public static implicit operator TabletReference(InputDeviceTree deviceGroup) => deviceGroup.TabletReference;
     }
 }

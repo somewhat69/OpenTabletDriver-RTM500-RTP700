@@ -18,6 +18,7 @@ namespace OpenTabletDriver.Desktop.Binding
         private ITimer? _timer;
         private ScrollDirection _direction;
         private int _interval = 1;
+        private double _fractionalRemainder;
 
         [Resolved]
         public IMouseScrollHandler? Pointer { set; get; }
@@ -108,7 +109,38 @@ namespace OpenTabletDriver.Desktop.Binding
 
         public void Scroll()
         {
-            int adjustedAmount = Invert ? Amount : Amount * -1;
+            SendScrollAmount(Invert ? Amount : Amount * -1);
+        }
+
+        internal void ScrollStep(double stepMultiplier)
+        {
+            if (stepMultiplier <= 0)
+                return;
+
+            int signedBase = Invert ? Amount : Amount * -1;
+            double total = _fractionalRemainder + signedBase * stepMultiplier;
+            int emit = (int)Math.Truncate(total);
+
+            int minQuantum = Math.Min(Math.Abs(Amount), 4);
+            if (Math.Abs(emit) < minQuantum)
+            {
+                _fractionalRemainder = total;
+                return;
+            }
+
+            _fractionalRemainder = total - emit;
+            SendScrollAmount(emit);
+        }
+
+        internal void ResetFractionalScroll()
+        {
+            _fractionalRemainder = 0;
+        }
+
+        private void SendScrollAmount(int adjustedAmount)
+        {
+            if (adjustedAmount == 0)
+                return;
 
             if (_direction == ScrollDirection.Vertical)
                 Pointer?.ScrollVertically(adjustedAmount);

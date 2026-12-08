@@ -199,6 +199,9 @@ namespace OpenTabletDriver.Desktop.Profiles
 
                 wheelBinding.CounterClockwiseActivationThreshold =
                     VerifyWheelActivationThreshold(wheelBinding.CounterClockwiseActivationThreshold);
+
+                wheelBinding.MotionTouchSpeed = VerifyMotionTouchSpeed(wheelBinding.MotionTouchSpeed);
+                wheelBinding.MotionTouchGlide = VerifyMotionTouchGlide(wheelBinding.MotionTouchGlide);
             }
 
             if (trimmed > 0)
@@ -260,6 +263,22 @@ namespace OpenTabletDriver.Desktop.Profiles
 
             Log.Write(nameof(BindingSettings), $"Forcing invalid wheel threshold value '{threshold}' to 1");
             return 1;
+        }
+
+        private static float VerifyMotionTouchSpeed(float speed)
+        {
+            if (!float.IsFinite(speed) || speed <= 0)
+                return WheelBindingSettings.DefaultMotionTouchSpeed;
+
+            return Math.Clamp(speed, WheelBindingSettings.MinMotionTouchSpeed, WheelBindingSettings.MaxMotionTouchSpeed);
+        }
+
+        private static float VerifyMotionTouchGlide(float glide)
+        {
+            if (!float.IsFinite(glide) || glide < 0)
+                return WheelBindingSettings.DefaultMotionTouchGlide;
+
+            return Math.Clamp(glide, WheelBindingSettings.MinMotionTouchGlide, WheelBindingSettings.MaxMotionTouchGlide);
         }
     }
 }
