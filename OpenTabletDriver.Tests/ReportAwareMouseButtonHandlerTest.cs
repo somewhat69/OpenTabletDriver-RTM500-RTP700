@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using OpenTabletDriver.Desktop.Binding;
+using OpenTabletDriver.Desktop.Interop.Input.Absolute;
+using OpenTabletDriver.Native.Linux.Evdev;
 using OpenTabletDriver.Plugin.Platform.Pointer;
 using OpenTabletDriver.Plugin.Tablet;
 using Xunit;
@@ -158,6 +160,38 @@ namespace OpenTabletDriver.Tests
 
             Assert.Empty(primary.Events);
             Assert.Equal(["down:Middle", "flush", "up:Middle", "flush"], fallback.Events);
+        }
+
+        [Fact]
+        public void UnsupportedPrimaryMouseButton_UsesFallbackEvenOnTabletReport()
+        {
+            var primary = new SpyPointer();
+            var fallback = new SpyPointer();
+            var handler = new ReportAwareMouseButtonHandler(
+                primary,
+                fallback,
+                primary,
+                () => TimeSpan.Zero,
+                primarySupportsButton: static b => b is MouseButton.Right or MouseButton.Middle);
+            var report = new FakeTabletReport();
+
+            handler.NoteTabletReport();
+            handler.MouseDown(MouseButton.Left, report);
+            handler.MouseUp(MouseButton.Left, report);
+
+            Assert.Empty(primary.Events);
+            Assert.Equal(["down:Left", "flush", "up:Left", "flush"], fallback.Events);
+        }
+
+        [Theory]
+        [InlineData(MouseButton.Right, EventCode.BTN_STYLUS2)]
+        [InlineData(MouseButton.Middle, EventCode.BTN_STYLUS)]
+        [InlineData(MouseButton.Left, null)]
+        [InlineData(MouseButton.Backward, null)]
+        [InlineData(MouseButton.Forward, null)]
+        public void LinuxVirtualTablet_MapsMouseRightAndMiddleToStylusButtons(MouseButton button, EventCode? expected)
+        {
+            Assert.Equal(expected, EvdevVirtualTablet.GetMouseButtonCode(button));
         }
     }
 }

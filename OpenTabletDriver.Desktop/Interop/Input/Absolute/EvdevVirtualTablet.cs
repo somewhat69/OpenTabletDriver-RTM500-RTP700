@@ -8,7 +8,7 @@ using OpenTabletDriver.Plugin.Platform.Pointer;
 
 namespace OpenTabletDriver.Desktop.Interop.Input.Absolute
 {
-    public class EvdevVirtualTablet : IPenActionHandler, IAbsolutePointer, IPressureHandler, ITiltHandler, IRotationHandler, IEraserHandler, IHoverDistanceHandler, ISynchronousPointer, IDisposable
+    public class EvdevVirtualTablet : IPenActionHandler, IMouseButtonHandler, IAbsolutePointer, IPressureHandler, ITiltHandler, IRotationHandler, IEraserHandler, IHoverDistanceHandler, ISynchronousPointer, IDisposable
     {
         private const int RESOLUTION = 1000; // subpixels per screen pixel
 
@@ -209,5 +209,24 @@ namespace OpenTabletDriver.Desktop.Interop.Input.Absolute
             if (GetCode(action) is { } code)
                 SetKeyState(code, false);
         }
+
+        public void MouseDown(MouseButton button)
+        {
+            if (GetMouseButtonCode(button) is { } code)
+                SetKeyState(code, true);
+        }
+
+        public void MouseUp(MouseButton button)
+        {
+            if (GetMouseButtonCode(button) is { } code)
+                SetKeyState(code, false);
+        }
+
+        internal static EventCode? GetMouseButtonCode(MouseButton button) => button switch
+        {
+            MouseButton.Right => EventCode.BTN_STYLUS2,
+            MouseButton.Middle => EventCode.BTN_STYLUS,
+            _ => null,
+        };
     }
 }

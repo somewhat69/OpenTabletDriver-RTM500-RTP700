@@ -31,6 +31,7 @@ namespace OpenTabletDriver.Desktop.Binding
         private readonly IAbsolutePointer? _absolutePointer;
         private readonly Func<TimeSpan> _elapsedSinceLastTablet;
         private readonly TimeSpan _hoverTimeout;
+        private readonly Func<MouseButton, bool>? _primarySupportsButton;
         private readonly object _gate = new();
         private readonly Dictionary<MouseButton, IMouseButtonHandler> _pressedHandlers = new();
 
@@ -43,13 +44,15 @@ namespace OpenTabletDriver.Desktop.Binding
             IMouseButtonHandler fallback,
             IAbsolutePointer? absolutePointer = null,
             Func<TimeSpan>? elapsedSinceLastTablet = null,
-            TimeSpan? hoverTimeout = null)
+            TimeSpan? hoverTimeout = null,
+            Func<MouseButton, bool>? primarySupportsButton = null)
         {
             _primary = primary ?? throw new ArgumentNullException(nameof(primary));
             _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
             _absolutePointer = absolutePointer;
             _hoverTimeout = hoverTimeout ?? DefaultHoverTimeout;
             _elapsedSinceLastTablet = elapsedSinceLastTablet ?? DefaultElapsed;
+            _primarySupportsButton = primarySupportsButton;
         }
 
         private TimeSpan DefaultElapsed() =>
@@ -131,6 +134,9 @@ namespace OpenTabletDriver.Desktop.Binding
         private IMouseButtonHandler SelectHandlerLocked(MouseButton button, IDeviceReport? report)
         {
             if (button is MouseButton.Backward or MouseButton.Forward)
+                return _fallback;
+
+            if (_primarySupportsButton != null && !_primarySupportsButton(button))
                 return _fallback;
 
             if (report is ITabletReport)

@@ -11,6 +11,7 @@ using OpenTabletDriver.Desktop.Binding;
 using OpenTabletDriver.Desktop.Contracts;
 using OpenTabletDriver.Desktop.Diagnostics;
 using OpenTabletDriver.Desktop.Interop;
+using OpenTabletDriver.Desktop.Output;
 using OpenTabletDriver.Desktop.Profiles;
 using OpenTabletDriver.Desktop.Reflection;
 using OpenTabletDriver.Desktop.Reflection.Metadata;
@@ -479,9 +480,14 @@ namespace OpenTabletDriver.Daemon
             };
 
             var fallbackButtonHandler = DesktopInterop.RelativePointer as IMouseButtonHandler;
-            bool needsCursorSafeMouseButtons =
+            bool isWinInk =
                 SystemInterop.CurrentPlatform == PluginPlatform.Windows
-                && outputMode.GetType().FullName?.StartsWith("VoiDPlugins.OutputMode.WinInk", StringComparison.Ordinal) == true
+                && outputMode.GetType().FullName?.StartsWith("VoiDPlugins.OutputMode.WinInk", StringComparison.Ordinal) == true;
+            bool isLinuxArtistMode =
+                SystemInterop.CurrentPlatform == PluginPlatform.Linux
+                && outputMode is LinuxArtistMode;
+            bool needsCursorSafeMouseButtons =
+                (isWinInk || isLinuxArtistMode)
                 && pointer is IPenActionHandler;
 
             if (pointer is IMouseButtonHandler mouseButtonHandler)
@@ -489,12 +495,18 @@ namespace OpenTabletDriver.Daemon
                 if (needsCursorSafeMouseButtons && fallbackButtonHandler != null)
                 {
                     Log.Write(nameof(CreateBindingHandler),
-                        "Using cursor-safe mouse button routing for Windows Ink output mode",
+                        isLinuxArtistMode
+                            ? "Using cursor-safe mouse button routing for Linux Artist Mode"
+                            : "Using cursor-safe mouse button routing for Windows Ink output mode",
                         LogLevel.Debug);
+                    Func<MouseButton, bool>? primarySupportsButton = isLinuxArtistMode
+                        ? static b => b is MouseButton.Right or MouseButton.Middle
+                        : null;
                     var safeHandler = new ReportAwareMouseButtonHandler(
                         mouseButtonHandler,
                         fallbackButtonHandler,
-                        pointer as IAbsolutePointer);
+                        pointer as IAbsolutePointer,
+                        primarySupportsButton: primarySupportsButton);
                     bindingHandler.TabletReportHandled += safeHandler.NoteTabletReport;
                     bindingHandler.OutOfRangeHandled += safeHandler.NoteOutOfRange;
                     bindingServiceProvider.AddService<IMouseButtonHandler>(() => safeHandler);
