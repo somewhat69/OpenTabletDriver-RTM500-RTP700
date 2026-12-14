@@ -482,7 +482,9 @@ namespace OpenTabletDriver.Daemon
             var fallbackButtonHandler = DesktopInterop.RelativePointer as IMouseButtonHandler;
             bool isWinInk =
                 SystemInterop.CurrentPlatform == PluginPlatform.Windows
-                && outputMode.GetType().FullName?.StartsWith("VoiDPlugins.OutputMode.WinInk", StringComparison.Ordinal) == true;
+                && outputMode.GetType().FullName is string modeName
+                && (modeName.StartsWith("VoiDPlugins.OutputMode.WinInk", StringComparison.Ordinal)
+                    || modeName.Equals("VoiDPlugins.OutputMode.WindowsPenPointerOutputMode", StringComparison.Ordinal));
             bool isLinuxArtistMode =
                 SystemInterop.CurrentPlatform == PluginPlatform.Linux
                 && outputMode is LinuxArtistMode;
